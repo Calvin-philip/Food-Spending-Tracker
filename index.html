@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Food Ledger — Daily Spend Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Space+Mono:wght@400;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#15120f;
+    --surface:#1d1813;
+    --surface-2:#262019;
+    --border:#3a3024;
+    --gold:#c9a14a;
+    --gold-soft:#e3c98a;
+    --home:#7a9b7e;
+    --home-soft:#a8c2ab;
+    --outside:#b5573f;
+    --outside-soft:#d18269;
+    --text:#ece6da;
+    --text-muted:#9b9384;
+    --danger:#c25b48;
+    --radius:10px;
+  }
+
+  *{box-sizing:border-box;}
+  html{-webkit-text-size-adjust:100%;}
+
+  body{
+    margin:0;
+    background:var(--bg);
+    background-image:
+      radial-gradient(circle at 15% 0%, rgba(201,161,74,0.06), transparent 45%),
+      radial-gradient(circle at 90% 30%, rgba(122,155,126,0.04), transparent 40%);
+    color:var(--text);
+    font-family:'Inter', system-ui, sans-serif;
+    line-height:1.5;
+    min-height:100vh;
+    padding:0 0 60px;
+  }
+
+  a{color:var(--gold-soft);}
+
+  .wrap{
+    max-width:1080px;
+    margin:0 auto;
+    padding:0 24px;
+  }
+
+  /* ---------- HERO ---------- */
+  .hero{
+    padding:48px 0 28px;
+    border-bottom:1px solid var(--border);
+    margin-bottom:32px;
+  }
+  .hero-top{
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-start;
+    flex-wrap:wrap;
+    gap:20px;
+  }
+  .eyebrow{
+    font-family:'Space Mono', monospace;
+    font-size:12px;
+    letter-spacing:0.18em;
+    text-transform:uppercase;
+    color:var(--text-muted);
+    margin:0 0 6px;
+  }
+  .hero h1{
+    font-family:'Fraunces', serif;
+    font-weight:600;
+    font-size:clamp(28px,4vw,40px);
+    margin:0;
+    letter-spacing:-0.01em;
+  }
+  .hero h1 span{color:var(--gold);}
+
+  .month-nav{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    font-family:'Space Mono', monospace;
+    font-size:13px;
+  }
+  .month-nav button{
+    background:var(--surface-2);
+    border:1px solid var(--border);
+    color:var(--text);
+    border-radius:6px;
+    width:30px;height:30px;
+    cursor:pointer;
+    font-size:14px;
+  }
+  .month-nav button:hover{border-color:var(--gold);}
+  .month-nav button:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible{
+    outline:2px solid var(--gold-soft);
+    outline-offset:2px;
+  }
+  #monthLabel{min-width:130px;text-align:center;color:var(--gold-soft);}
+
+  .hero-total{
+    margin-top:26px;
+    display:flex;
+    align-items:baseline;
+    gap:14px;
+    flex-wrap:wrap;
+  }
+  .hero-total .amount{
+    font-family:'Fraunces', serif;
+    font-weight:700;
+    font-size:clamp(40px,7vw,64px);
+    color:var(--gold-soft);
+    line-height:1;
+  }
+  .hero-total .amount sup{font-size:0.4em;font-weight:500;margin-right:4px;color:var(--text-muted);}
+  .hero-total .delta{
+    font-family:'Space Mono', monospace;
+    font-size:13px;
+    padding:4px 9px;
+    border-radius:20px;
+    border:1px solid var(--border);
+  }
+  .delta.up{color:var(--outside-soft);border-color:rgba(181,87,63,0.4);}
+  .delta.down{color:var(--home-soft);border-color:rgba(122,155,126,0.4);}
+
+  .stat-row{
+    display:flex;
+    gap:28px;
+    margin-top:18px;
+    flex-wrap:wrap;
+  }
+  .stat-row div{font-size:13px;color:var(--text-muted);}
+  .stat-row strong{display:block;color:var(--text);font-size:18px;font-family:'Space Mono',monospace;font-weight:400;margin-top:2px;}
+
+  /* ---------- LAYOUT ---------- */
+  main{
+    display:grid;
+    grid-template-columns:340px 1fr;
+    gap:28px;
+  }
+  @media (max-width:820px){
+    main{grid-template-columns:1fr;}
+  }
+
+  .panel{
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:var(--radius);
+    padding:22px;
+  }
+  .panel h2{
+    font-family:'Fraunces', serif;
+    font-size:18px;
+    font-weight:600;
+    margin:0 0 16px;
+    color:var(--gold-soft);
+  }
+
+  /* ---------- FORM ---------- */
+  .field{margin-bottom:14px;}
+  .field label{
+    display:block;
+    font-size:12px;
+    color:var(--text-muted);
+    margin-bottom:6px;
+    letter-spacing:0.03em;
+  }
+  input[type=date], input[type=number], input[type=text]{
+    width:100%;
+    background:var(--surface-2);
+    border:1px solid var(--border);
+    color:var(--text);
+    border-radius:6px;
+    padding:9px 10px;
+    font-family:'Inter', sans-serif;
+    font-size:14px;
+  }
+  .pill-group{display:flex;gap:8px;flex-wrap:wrap;}
+  .pill{
+    flex:1;
+    text-align:center;
+    background:var(--surface-2);
+    border:1px solid var(--border);
+    border-radius:7px;
+    padding:8px 6px;
+    font-size:13px;
+    cursor:pointer;
+    color:var(--text-muted);
+    user-select:none;
+    transition:border-color .15s, color .15s;
+  }
+  .pill.active{color:var(--bg);background:var(--gold);border-color:var(--gold);font-weight:600;}
+  .pill.active.source-home{background:var(--home);border-color:var(--home);}
+  .pill.active.source-outside{background:var(--outside);border-color:var(--outside);}
+
+  .source-toggle{display:flex;gap:8px;}
+  .source-toggle .pill{flex:1;}
+
+  .add-btn{
+    width:100%;
+    margin-top:6px;
+    background:var(--gold);
+    color:var(--bg);
+    border:none;
+    border-radius:7px;
+    padding:11px;
+    font-weight:600;
+    font-size:14px;
+    cursor:pointer;
+    letter-spacing:0.02em;
+  }
+  .add-btn:hover{background:var(--gold-soft);}
+
+  /* ---------- RECEIPT TAPE ---------- */
+  .receipt{
+    font-family:'Space Mono', monospace;
+    font-size:13px;
+  }
+  .receipt-row{
+    display:grid;
+    grid-template-columns:30px 1fr auto auto;
+    align-items:center;
+    gap:10px;
+    padding:9px 0;
+    border-bottom:1px dashed var(--border);
+  }
+  .receipt-row:last-of-type{border-bottom:none;}
+  .receipt-row .tag{
+    font-size:10px;
+    text-transform:uppercase;
+    padding:2px 5px;
+    border-radius:3px;
+    text-align:center;
+  }
+  .tag.home{background:rgba(122,155,126,0.18);color:var(--home-soft);}
+  .tag.outside{background:rgba(181,87,63,0.18);color:var(--outside-soft);}
+  .receipt-row .note{color:var(--text-muted);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .receipt-row .amt{color:var(--gold-soft);font-weight:700;}
+  .receipt-row .del{
+    background:none;border:none;color:var(--text-muted);cursor:pointer;font-size:14px;padding:0 4px;
+  }
+  .receipt-row .del:hover{color:var(--danger);}
+  .receipt-empty{color:var(--text-muted);font-size:13px;padding:14px 0;text-align:center;}
+
+  .receipt-total{
+    border-top:1px solid var(--border);
+    margin-top:6px;
+    padding-top:10px;
+    display:flex;
+    justify-content:space-between;
+    font-weight:700;
+    color:var(--gold-soft);
+  }
+
+  .tape-edge{
+    height:8px;
+    margin-top:14px;
+    background:
+      linear-gradient(135deg, var(--bg) 50%, transparent 50%) 0 0/8px 8px repeat-x,
+      linear-gradient(-135deg, var(--bg) 50%, transparent 50%) 0 0/8px 8px repeat-x;
+    background-color:var(--surface);
+  }
+
+  /* ---------- BREAKDOWN BARS ---------- */
+  .bar-block{margin-bottom:16px;}
+  .bar-label{
+    display:flex;justify-content:space-between;
+    font-size:13px;margin-bottom:6px;color:var(--text-muted);
+  }
+  .bar-label span:last-child{color:var(--text);font-family:'Space Mono',monospace;}
+  .bar-track{
+    height:8px;border-radius:4px;background:var(--surface-2);overflow:hidden;
+  }
+  .bar-fill{height:100%;border-radius:4px;}
+
+  .split-bar{
+    display:flex;height:14px;border-radius:7px;overflow:hidden;margin:10px 0 8px;
+  }
+  .split-bar .home-seg{background:var(--home);}
+  .split-bar .outside-seg{background:var(--outside);}
+  .split-legend{display:flex;gap:18px;font-size:12px;color:var(--text-muted);}
+  .split-legend .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;}
+  .split-legend .dot.home{background:var(--home);}
+  .split-legend .dot.outside{background:var(--outside);}
+
+  .chart-wrap{margin-top:6px;}
+
+  .two-col{display:grid;grid-template-columns:1fr 1fr;gap:22px;}
+  @media (max-width:600px){.two-col{grid-template-columns:1fr;}}
+
+  /* ---------- FOOTER ---------- */
+  footer{
+    margin-top:32px;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    flex-wrap:wrap;
+    gap:12px;
+    font-size:12px;
+    color:var(--text-muted);
+  }
+  .io-btn{
+    background:var(--surface-2);
+    border:1px solid var(--border);
+    color:var(--text);
+    border-radius:6px;
+    padding:8px 14px;
+    font-size:12px;
+    cursor:pointer;
+    font-family:'Space Mono', monospace;
+  }
+  .io-btn:hover{border-color:var(--gold);}
+  .io-group{display:flex;gap:8px;flex-wrap:wrap;}
+
+  @media (prefers-reduced-motion: reduce){
+    *{transition:none !important;}
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+
+  <header class="hero">
+    <div class="hero-top">
+      <div>
+        <p class="eyebrow">Daily Food Spend</p>
+        <h1>Food <span>Ledger</span></h1>
+      </div>
+      <div class="month-nav">
+        <button id="prevMonth" aria-label="Previous month">←</button>
+        <span id="monthLabel">—</span>
+        <button id="nextMonth" aria-label="Next month">→</button>
+      </div>
+    </div>
+
+    <div class="hero-total">
+      <div class="amount"><sup>AED</sup><span id="monthTotal">0</span></div>
+      <span class="delta" id="monthDelta"></span>
+    </div>
+
+    <div class="stat-row">
+      <div>Avg / day<strong id="avgDay">—</strong></div>
+      <div>Days logged<strong id="daysLogged">—</strong></div>
+      <div>Eating out<strong id="outsidePct">—</strong></div>
+      <div>Home-cooked<strong id="homePct">—</strong></div>
+    </div>
+  </header>
+
+  <main>
+    <section class="panel">
+      <h2>Log today's spend</h2>
+      <div class="field">
+        <label for="entryDate">Date</label>
+        <input type="date" id="entryDate">
+      </div>
+      <div class="field">
+        <label>Meal</label>
+        <div class="pill-group" id="mealGroup">
+          <div class="pill" data-meal="breakfast">Breakfast</div>
+          <div class="pill" data-meal="lunch">Lunch</div>
+          <div class="pill" data-meal="dinner">Dinner</div>
+          <div class="pill" data-meal="snack">Snack</div>
+        </div>
+      </div>
+      <div class="field">
+        <label>Source</label>
+        <div class="source-toggle">
+          <div class="pill source-home" data-source="home">Home-cooked</div>
+          <div class="pill source-outside" data-source="outside">Eating out</div>
+        </div>
+      </div>
+      <div class="field">
+        <label for="entryAmount">Amount (AED)</label>
+        <input type="number" id="entryAmount" min="0" step="0.5" placeholder="0.00">
+      </div>
+      <div class="field">
+        <label for="entryNote">Note (optional)</label>
+        <input type="text" id="entryNote" placeholder="e.g. Karak + chicken shawarma">
+      </div>
+      <button class="add-btn" id="addBtn">Add entry</button>
+    </section>
+
+    <section class="panel">
+      <h2 id="ledgerTitle">This month's entries</h2>
+      <div class="receipt" id="receiptList"></div>
+      <div class="tape-edge"></div>
+      <div class="receipt-total">
+        <span>TOTAL</span>
+        <span id="receiptTotal">AED 0.00</span>
+      </div>
+    </section>
+  </main>
+
+  <section class="panel" style="margin-top:28px;">
+    <h2>Where it's going</h2>
+    <div class="two-col">
+      <div>
+        <div class="bar-block">
+          <div class="bar-label"><span>Breakfast</span><span id="breakfastAmt">AED 0</span></div>
+          <div class="bar-track"><div class="bar-fill" id="breakfastBar" style="background:var(--gold);width:0%"></div></div>
+        </div>
+        <div class="bar-block">
+          <div class="bar-label"><span>Lunch</span><span id="lunchAmt">AED 0</span></div>
+          <div class="bar-track"><div class="bar-fill" id="lunchBar" style="background:var(--gold);width:0%"></div></div>
+        </div>
+        <div class="bar-block">
+          <div class="bar-label"><span>Dinner</span><span id="dinnerAmt">AED 0</span></div>
+          <div class="bar-track"><div class="bar-fill" id="dinnerBar" style="background:var(--gold);width:0%"></div></div>
+        </div>
+        <div class="bar-block">
+          <div class="bar-label"><span>Snacks</span><span id="snackAmt">AED 0</span></div>
+          <div class="bar-track"><div class="bar-fill" id="snackBar" style="background:var(--gold);width:0%"></div></div>
+        </div>
+      </div>
+      <div>
+        <div class="bar-label"><span>Home vs. eating out</span><span></span></div>
+        <div class="split-bar">
+          <div class="home-seg" id="homeSeg" style="width:50%"></div>
+          <div class="outside-seg" id="outsideSeg" style="width:50%"></div>
+        </div>
+        <div class="split-legend">
+          <span><span class="dot home"></span>Home <span id="homeAmt">AED 0</span></span>
+          <span><span class="dot outside"></span>Outside <span id="outsideAmt">AED 0</span></span>
+        </div>
+        <div class="chart-wrap">
+          <canvas id="trendChart" height="160"></canvas>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <span>Stored locally in this browser only — back up regularly.</span>
+    <div class="io-group">
+      <button class="io-btn" id="exportBtn">Export JSON</button>
+      <button class="io-btn" id="exportCsvBtn">Export CSV</button>
+      <label class="io-btn" style="cursor:pointer;">Import JSON<input type="file" id="importInput" accept=".json" style="display:none;"></label>
+    </div>
+  </footer>
+
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.4/chart.umd.min.js"></script>
+<script>
+(function(){
+  const STORAGE_KEY = 'foodLedgerEntries';
+  let entries = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+  let viewDate = new Date();
+  let selectedMeal = null;
+  let selectedSource = null;
+  let chart = null;
+
+  const $ = id => document.getElementById(id);
+
+  function save(){ localStorage.setItem(STORAGE_KEY, JSON.stringify(entries)); }
+  function fmt(n){ return n.toLocaleString('en-AE', {minimumFractionDigits:2, maximumFractionDigits:2}); }
+  function ymKey(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'); }
+  function entryYM(e){ return e.date.slice(0,7); }
+
+  // ---------- date default ----------
+  $('entryDate').value = new Date().toISOString().slice(0,10);
+
+  // ---------- pill selection ----------
+  document.querySelectorAll('#mealGroup .pill').forEach(p=>{
+    p.addEventListener('click', ()=>{
+      document.querySelectorAll('#mealGroup .pill').forEach(x=>x.classList.remove('active'));
+      p.classList.add('active');
+      selectedMeal = p.dataset.meal;
+    });
+  });
+  document.querySelectorAll('.source-toggle .pill').forEach(p=>{
+    p.addEventListener('click', ()=>{
+      document.querySelectorAll('.source-toggle .pill').forEach(x=>x.classList.remove('active'));
+      p.classList.add('active');
+      selectedSource = p.dataset.source;
+    });
+  });
+
+  $('addBtn').addEventListener('click', ()=>{
+    const date = $('entryDate').value;
+    const amount = parseFloat($('entryAmount').value);
+    const note = $('entryNote').value.trim();
+    if(!date || !amount || amount<=0 || !selectedMeal || !selectedSource){
+      alert('Pick a date, meal, source, and a valid amount.');
+      return;
+    }
+    entries.push({
+      id: Date.now().toString(36)+Math.random().toString(36).slice(2,6),
+      date, meal:selectedMeal, source:selectedSource, amount, note
+    });
+    save();
+    $('entryAmount').value = '';
+    $('entryNote').value = '';
+    render();
+  });
+
+  $('prevMonth').addEventListener('click', ()=>{ viewDate.setMonth(viewDate.getMonth()-1); render(); });
+  $('nextMonth').addEventListener('click', ()=>{ viewDate.setMonth(viewDate.getMonth()+1); render(); });
+
+  function deleteEntry(id){
+    entries = entries.filter(e=>e.id!==id);
+    save();
+    render();
+  }
+
+  function monthEntries(d){
+    const key = ymKey(d);
+    return entries.filter(e=>entryYM(e)===key).sort((a,b)=>a.date<b.date?1:-1);
+  }
+
+  function render(){
+    const monthLabel = viewDate.toLocaleDateString('en-GB',{month:'long', year:'numeric'});
+    $('monthLabel').textContent = monthLabel;
+
+    const list = monthEntries(viewDate);
+    const total = list.reduce((s,e)=>s+e.amount,0);
+
+    // previous month delta
+    const prevDate = new Date(viewDate.getFullYear(), viewDate.getMonth()-1, 1);
+    const prevTotal = monthEntries(prevDate).reduce((s,e)=>s+e.amount,0);
+    const deltaEl = $('monthDelta');
+    if(prevTotal>0){
+      const diff = ((total-prevTotal)/prevTotal*100);
+      deltaEl.textContent = (diff>=0?'+':'') + diff.toFixed(0) + '% vs last month';
+      deltaEl.className = 'delta ' + (diff>=0?'up':'down');
+    } else {
+      deltaEl.textContent = '';
+      deltaEl.className = 'delta';
+    }
+
+    $('monthTotal').textContent = fmt(total);
+
+    const daysWithEntries = new Set(list.map(e=>e.date)).size;
+    $('daysLogged').textContent = daysWithEntries;
+    $('avgDay').textContent = daysWithEntries? 'AED '+fmt(total/daysWithEntries) : '—';
+
+    const homeTotal = list.filter(e=>e.source==='home').reduce((s,e)=>s+e.amount,0);
+    const outsideTotal = list.filter(e=>e.source==='outside').reduce((s,e)=>s+e.amount,0);
+    const homePct = total? Math.round(homeTotal/total*100):0;
+    const outsidePct = total? 100-homePct:0;
+    $('homePct').textContent = homePct+'%';
+    $('outsidePct').textContent = outsidePct+'%';
+
+    $('homeSeg').style.width = (total? homePct:50)+'%';
+    $('outsideSeg').style.width = (total? outsidePct:50)+'%';
+    $('homeAmt').textContent = 'AED '+fmt(homeTotal);
+    $('outsideAmt').textContent = 'AED '+fmt(outsideTotal);
+
+    // meal breakdown
+    const meals = ['breakfast','lunch','dinner','snack'];
+    const mealMax = Math.max(1, ...meals.map(m=>list.filter(e=>e.meal===m).reduce((s,e)=>s+e.amount,0)));
+    meals.forEach(m=>{
+      const amt = list.filter(e=>e.meal===m).reduce((s,e)=>s+e.amount,0);
+      const idPrefix = m==='snack'?'snack':m;
+      $(idPrefix+'Amt').textContent = 'AED '+fmt(amt);
+      $(idPrefix+'Bar').style.width = (amt/mealMax*100)+'%';
+    });
+
+    // receipt list
+    const rl = $('receiptList');
+    rl.innerHTML = '';
+    if(list.length===0){
+      rl.innerHTML = '<div class="receipt-empty">No entries logged yet this month.</div>';
+    } else {
+      list.forEach(e=>{
+        const day = e.date.slice(8,10);
+        const row = document.createElement('div');
+        row.className = 'receipt-row';
+        row.innerHTML = `
+          <span>${day}</span>
+          <span class="tag ${e.source}">${e.source==='home'?'Home':'Out'} · ${e.meal}</span>
+          <span class="note">${e.note?e.note:''}</span>
+          <span class="amt">${fmt(e.amount)}</span>
+        `;
+        const del = document.createElement('button');
+        del.className = 'del';
+        del.textContent = '✕';
+        del.setAttribute('aria-label','Delete entry');
+        del.addEventListener('click', ()=>deleteEntry(e.id));
+        row.appendChild(del);
+        rl.appendChild(row);
+      });
+    }
+    $('receiptTotal').textContent = 'AED '+fmt(total);
+    $('ledgerTitle').textContent = monthLabel + ' entries';
+
+    renderChart(viewDate, list);
+  }
+
+  function renderChart(d, list){
+    const daysInMonth = new Date(d.getFullYear(), d.getMonth()+1, 0).getDate();
+    const daily = Array(daysInMonth).fill(0);
+    list.forEach(e=>{ daily[parseInt(e.date.slice(8,10),10)-1] += e.amount; });
+
+    const ctx = $('trendChart').getContext('2d');
+    if(chart) chart.destroy();
+    chart = new Chart(ctx, {
+      type:'bar',
+      data:{
+        labels: Array.from({length:daysInMonth}, (_,i)=>i+1),
+        datasets:[{
+          data: daily,
+          backgroundColor: '#c9a14a',
+          borderRadius: 3,
+          maxBarThickness: 14
+        }]
+      },
+      options:{
+        plugins:{ legend:{display:false}, tooltip:{
+          callbacks:{ label: ctx => 'AED '+ctx.raw.toFixed(2) }
+        }},
+        scales:{
+          x:{ grid:{display:false}, ticks:{ color:'#9b9384', font:{size:10}, maxTicksLimit:10 } },
+          y:{ grid:{color:'#3a3024'}, ticks:{ color:'#9b9384', font:{size:10} } }
+        }
+      }
+    });
+  }
+
+  // ---------- export / import ----------
+  $('exportBtn').addEventListener('click', ()=>{
+    const blob = new Blob([JSON.stringify(entries,null,2)], {type:'application/json'});
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'food-ledger-backup.json';
+    a.click();
+  });
+
+  $('exportCsvBtn').addEventListener('click', ()=>{
+    const header = 'date,meal,source,amount,note\n';
+    const rows = entries.map(e=>[e.date,e.meal,e.source,e.amount,'"'+(e.note||'').replace(/"/g,'""')+'"'].join(',')).join('\n');
+    const blob = new Blob([header+rows], {type:'text/csv'});
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'food-ledger.csv';
+    a.click();
+  });
+
+  $('importInput').addEventListener('change', (ev)=>{
+    const file = ev.target.files[0];
+    if(!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try{
+        const imported = JSON.parse(reader.result);
+        if(!Array.isArray(imported)) throw new Error('bad format');
+        entries = imported;
+        save();
+        render();
+        alert('Imported '+imported.length+' entries.');
+      }catch(err){
+        alert('Could not read that file. Expecting a JSON export from this tracker.');
+      }
+    };
+    reader.readAsText(file);
+    ev.target.value = '';
+  });
+
+  // default pill state
+  document.querySelector('#mealGroup .pill[data-meal="lunch"]').click();
+  document.querySelector('.source-toggle .pill[data-source="home"]').click();
+
+  render();
+})();
+</script>
+
+</body>
+</html>
